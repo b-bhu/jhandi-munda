@@ -69,10 +69,6 @@ a.btn:hover { background: var(--gold-h); }
 .btn.ghost { background: transparent; color: var(--t1); border-color: var(--line3); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .input { font: inherit; background: var(--bg); color: var(--ink); border: 1px solid var(--line2); border-radius: 4px; padding: 10px 12px; min-height: 44px; width: 100%; }
-.stat { display: grid; gap: 2px; }
-.stat b { font: 700 1.25rem var(--mono); }
-.stat span { color: var(--ink-dim); font-size: 0.8rem; }
-.stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 
 table.t { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .t th, .t td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
@@ -97,3 +93,10 @@ table.t { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .backlink { display: inline-flex; align-items: center; min-height: 44px; }
 .steps a, .docs-list a { display: inline-flex; align-items: center; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+/* shared: the numbered section rule and the lead paragraph */
+.rule { font: 500 12px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--line3); display: flex; align-items: center; gap: 10px; }
+.rule .l { color: var(--t3); }
+.rule b { color: var(--t1); margin-right: 4px; }
+.rule .x { flex: 1; height: 1px; background: var(--line2); }
+.lead { max-width: 640px; color: var(--t3); line-height: 1.55; }

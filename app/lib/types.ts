@@ -9,6 +9,8 @@ export interface Round {
   openedAt: number; // unix seconds, 0 when idle
   closesAt: number; // openedAt + 90
   players: number;
+  /** Everyone's stake on each symbol (the cloth totals), base units. */
+  totals: Partial<Record<SymbolId, bigint>>;
   faces: number[] | null; // six faces 1..6 once rolled
 }
 
@@ -64,10 +66,13 @@ export interface Position {
   shares: bigint;
   value: bigint; // shares x NAV
   walletMusd: bigint;
+  /** Average NAV per share when the shares were bought (6-decimal ratio, 1_000_000n = $1.00). */
+  boughtAt: bigint;
 }
 
 export interface QueueItem {
   id: string;
+  label: string; // for example "Win · round 9"
   owner: string;
   amount: bigint;
   position: number; // 1 = next
@@ -87,6 +92,9 @@ export interface StakeView {
   /** Admin switch (D46). While false, unstake is refused and loss MUNDA stays staked (D47). */
   transfersEnabled: boolean;
   munda: bigint; // loose MUNDA in the wallet (none while transfers are off)
+  /** What the staked MUNDA cost in lost MUSD when it was minted, and what it is worth now (#36), MUSD base units. */
+  worthThen: bigint;
+  worthNow: bigint;
 }
 
 export interface Snapshot {
@@ -130,11 +138,12 @@ export interface SimRound {
   vault: bigint; // pool vault after the round
   nav: bigint; // pool NAV per share, 6-decimal ratio
   queue: number; // wins waiting in the payout queue
+  queueOwed: bigint; // what those queued wins add up to, MUSD base units
   insurance: bigint;
   note: string | null;
 }
 
-export interface PoolSnap { vault: bigint; queue: number; insurance: bigint }
+export interface PoolSnap { vault: bigint; queue: number; queueOwed: bigint; insurance: bigint }
 
 /** The injected six-match round: a 99 MUSD win the pool could not pay, so it queued. */
 export interface SimJackpot {

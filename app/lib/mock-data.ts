@@ -16,57 +16,65 @@ export const TAKE_NOW_BPS = 9_500n; // winners only (D50)
 export const MOCK_WALLET = "7Qe2mock1111111111111111111111111111Wlt9";
 export const MOCK_SIGNER = "9Kx4mock2222222222222222222222222222Ssn3";
 
-/** Faces of the example round: spade shows twice (a 2-match win); club never shows (a loss). */
-export const EXAMPLE_FACES = [2, 2, 5, 6, 1, 3];
-export const OPEN_SECONDS_LEFT = 68;
+/** Faces of the example round: spade and club show twice, crown and flag once; heart and diamond never. */
+export const EXAMPLE_FACES = [2, 2, 4, 4, 5, 6];
+export const OPEN_SECONDS_LEFT = 72;
 export const EXAMPLE_PLAYERS = 4;
-export const ROUND_ID_EXAMPLE = 21;
+export const ROUND_ID_EXAMPLE = 13;
+/** What all players have on each symbol this round (the cloth totals). */
+export const SYMBOL_TOTALS: Record<number, bigint> = { 1: 14n * M, 2: 31n * M, 3: 6n * M, 4: 9n * M, 5: 22n * M, 6: 3n * M };
 
 export const WALLET_MUSD = 100n * M;
-export const SESSION: SessionView = { active: true, signer: MOCK_SIGNER, cap: 15n * M, spent: 4n * M, expiresAt: 0 };
-export const SESSION_SECS_LEFT = 2_460;
+export const SESSION: SessionView = { active: true, signer: MOCK_SIGNER, cap: 50n * M, spent: 7n * M, expiresAt: 0 };
+export const SESSION_SECS_LEFT = 58 * 60;
 
-/** Bets of the example result state: a $10 spade (2 matches, a win) and a $5 club (no match, a loss). */
+/** My two bets: a $5 spade (2 dice match, a win) and a $2 heart (no match, a loss). */
 export const MY_BETS: Bet[] = [
-  { id: "b1", roundId: ROUND_ID_EXAMPLE, symbol: 2, amount: 10n * M, road: "wallet", result: "won", matches: 2, owed: owedFor(10n * M, 2) },
-  { id: "b2", roundId: ROUND_ID_EXAMPLE, symbol: 4, amount: 5n * M, road: "wallet", result: "lost", matches: 0 },
+  { id: "b1", roundId: ROUND_ID_EXAMPLE, symbol: 2, amount: 5n * M, road: "wallet", result: "won", matches: 2, owed: owedFor(5n * M, 2) },
+  { id: "b2", roundId: ROUND_ID_EXAMPLE, symbol: 1, amount: 2n * M, road: "wallet", result: "lost", matches: 0 },
 ];
 /** A loss mints MUNDA at 5x inside the first $1,000 of all losses (D49), Wait only after 24 h (D50). */
 export const LOSS_MUNDA_PER_MUSD = 5n;
 
+/** vault 1,262.00, owed 12.00, 1,000 shares: NAV = (1,262 - 12) / 1,000 = 1.25 (the pool mock). */
 export const POOL: PoolView = {
-  vault: 1_042_500_000n,
-  owed: 29_600_000n,
+  vault: 1_262_000_000n,
+  owed: 12_000_000n,
   shares: 1_000_000_000n,
   nav: 0n, // computed by the client from vault, owed and shares
-  queueLength: 2,
+  queueLength: 3,
   insurance: 48_250_000n,
 };
-export const POSITION: Position = { shares: 250_000_000n, value: 0n, walletMusd: 100n * M };
+export const POSITION: Position = { shares: 80n * M, value: 0n, walletMusd: 340n * M, boughtAt: 1_000_000n };
+/** The queue sums to the 12.00 the pool owes: 2.96 + 6.40 + 2.64. */
 export const QUEUE: QueueItem[] = [
-  { id: "q1", owner: "4Fd8mock3333333333333333333333333333Qa11", amount: 29_600_000n, position: 1, enqueuedAt: 0 },
-  { id: "q2", owner: "BnT6mock4444444444444444444444444444Qb22", amount: 5_920_000n, position: 2, enqueuedAt: 0 },
+  { id: "q1", label: "Win · round 9", owner: "4Fd8mock3333333333333333333333333333Qa11", amount: 2_960_000n, position: 1, enqueuedAt: 0 },
+  { id: "q2", label: "Win · round 10", owner: "BnT6mock4444444444444444444444444444Qb22", amount: 6_400_000n, position: 2, enqueuedAt: 0 },
+  { id: "q3", label: "Win · round 11", owner: "9Kx4mock2222222222222222222222222222Ssn3", amount: 2_640_000n, position: 3, enqueuedAt: 0 },
 ];
 export const STAKE: StakeView = {
-  staked: 500n * M,
-  eligible: 350n * M,
+  staked: 165n * M,
+  eligible: 140n * M,
   pending: 1_680_000n,
   lots: [
-    { amount: 350n * M, stakedAt: 0 },
-    { amount: 150n * M, stakedAt: 0 },
+    { amount: 100n * M, stakedAt: 0 },
+    { amount: 40n * M, stakedAt: 0 },
+    { amount: 25n * M, stakedAt: 0 },
   ],
   transfersEnabled: false,
   munda: 0n,
+  worthThen: 3_300_000n,
+  worthNow: 3_800_000n,
 };
-/** Seconds before "now" that each stake lot started (lot 2 is still inside the 24 h clock). */
-export const STAKE_LOT_AGES = [200_000, 3_600];
-export const QUEUE_AGES = [420, 95];
+/** Seconds before "now" that each stake lot started: 3.2 days, 1.1 days, 6 hours (the last is inside the 24 h clock). */
+export const STAKE_LOT_AGES = [276_480, 95_040, 21_600];
+export const QUEUE_AGES = [420, 300, 95];
 
 /** Daily NAV per share (6-decimal ratio, 1_000_000n = $1.0000), 1,000 shares, so vault = nav x 1,000. */
 const NAV_BY_DAY: [string, bigint][] = [
-  ["2026-11-21", 1_000_000n], ["2026-11-22", 1_004_200n], ["2026-11-23", 998_900n],
-  ["2026-11-24", 1_011_500n], ["2026-11-25", 1_019_800n], ["2026-11-26", 1_016_300n],
-  ["2026-11-27", 1_029_900n],
+  ["2026-11-21", 1_000_000n], ["2026-11-22", 1_025_000n], ["2026-11-23", 1_012_000n],
+  ["2026-11-24", 1_085_000n], ["2026-11-25", 1_140_000n], ["2026-11-26", 1_200_000n],
+  ["2026-11-27", 1_250_000n],
 ];
 export const SNAPSHOTS: Snapshot[] = NAV_BY_DAY.map(([day, nav]) => ({ day, nav, vault: nav * 1_000n, shares: 1_000_000_000n }));
 
