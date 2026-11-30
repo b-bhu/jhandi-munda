@@ -2,6 +2,30 @@
 
 Devnet only. Program `4nsQ6ntZgpBhsDJt4bN5nu4bBvyqXtD4ReQdhAdSRhtH`, upgrade authority and config admin `5qPRTWcUZw1XYGnXqUCCF65TGBgMjk9BfMyz2VBHacm7` (`keys/dev-wallet.json`, gitignored).
 
+## 27 Nov 2026, evening IST: #130 (grant_session replaces an existing cap)
+- Code: `main` at `906f922` plus #130 (squash-merged as `bc9193d`). `anchor build`, `cargo test -p jhandi_munda`: 96 passed, 0 failed, 1 ignored.
+- `.so` 1,250,568 bytes, program data 1,257,653, so no extend was needed. Upgrade (slot 526874437): [38L9Yru9…](https://explorer.solana.com/tx/38L9Yru9MXvkXNF9G63kbCc46zPC4R6tiQGCt62J6K6PtuU3csQG5VKDAAHhpBM2a4dKz4RcuJhLsy7LfMAeuw6x?cluster=devnet)
+- Review: `GrantSession.cap` goes from `init` to `init_if_needed`, same seeds `["session_cap", owner]` with `owner` a `Signer`. Only the wallet can sign for its own PDA, so nobody else can replace its cap. The handler overwrites owner, signer, cap, spent, expiry and bump. There is no realloc or close, and `init-if-needed` was already on.
+- Full script `node scripts/devnet-checks-112.mjs`, run twice in a row, both with the existing cap replaced and no `InvalidSession` (6057). Checks 2, 3, 4, 5, 6 PASS each time (the "second take_snapshot should fail" line in check 2 is the expected negative test).
+  - Run 1, round 15, faces [2, 2, 4, 5, 5, 2], a 3-match chip win of 4.92 MUSD queued and paid:
+  - grant_session (replaces the old cap): [4z6gVWfi…](https://explorer.solana.com/tx/4z6gVWfixafuY7jteNdHHjYihBLMtVcZrpXdrZ1JYRtGe8Pe5KtpQE54FfbBeH2M9mxe5Cbg1NeisjfCkqdYHY6X?cluster=devnet)
+  - create_session: [TcGWFQ6U…](https://explorer.solana.com/tx/TcGWFQ6U4xJgyTfZJczvJ7MzQKXLyin1sHPSNHmziSkzUbRLYLNEUmeH6XsGKMYK6pGb5YAxTJGfYGwZ6rqHbbi?cluster=devnet)
+  - open_chip_bet: [4VuhrcHP…](https://explorer.solana.com/tx/4VuhrcHPWttvrZ29JwiADrixbHbXE85k6q5p3HFtmzLJ1qsjMDCnqPkNAFxduH1w65ejXMoWXpixMBTcnKg5ZcBw?cluster=devnet)
+  - place_bet_chips_session: [4pQYm7AY…](https://explorer.solana.com/tx/4pQYm7AY7bsa7oLFW5sHG9GpzYSnmtei6egjsErSBkKTrtwe8TqWSJD1HARbjFgPYTLj32KjPkmV8ERG4DjTPZpD?cluster=devnet)
+  - request_roll: [5bFXqWdR…](https://explorer.solana.com/tx/5bFXqWdRBeiUpZSVvMScqMFSWcvw8XGG9x6EaqkrHDEE9RqCA2C1xZvLqcjAw73scc7zcuaZEJLQdjvrfcQPjVP5?cluster=devnet)
+  - settle_chip_bets: [5UzRfFR4…](https://explorer.solana.com/tx/5UzRfFR477hgXN9dexXMZx1FZ9F8RPKJ2yGvCPqRAgJEJsiLEq959HBHgBiZMHchQRhrKkZFYHc9vfkjARNojczd?cluster=devnet)
+  - pay_queue: [4e9e5vuz…](https://explorer.solana.com/tx/4e9e5vuzP1BJrSGajoQGxZ3vjrsHUiLWV22vH5wdjiqKipUEPb9gxLxS9bJ7S6BMja1JxBAaDGzH1x1mbMK3Sjg9?cluster=devnet)
+  - Run 2, round 16, faces [4, 3, 5, 2, 1, 2]:
+  - grant_session (replaces the run 1 cap): [3wtjMmKw…](https://explorer.solana.com/tx/3wtjMmKwJxX3gXewbhmbnShBu3ZyYpnxkn776Auop997t1webeYMzB3j6fbovPTkaBL9K8592phnfXaCpiGQmyS7?cluster=devnet)
+  - create_session: [4QJKfvwy…](https://explorer.solana.com/tx/4QJKfvwyKvQVxpzXtBBhGuv58Ki8bGYbP3vHBZPrvT1mbJ4ropiVTapWGwfKTtE5jgh6cjuGMNTtryk6p3goLK28?cluster=devnet)
+  - open_chip_bet: [WEn7X1s2…](https://explorer.solana.com/tx/WEn7X1s25FtsQeoVm561SXixuUezgvBejwRJfY1h7cTVvGnb88V6FsxR9HBVrEFgM6sEQVU9sDDTWqo1zFNfrgL?cluster=devnet)
+  - place_bet_chips_session: [8FwAXsZ9…](https://explorer.solana.com/tx/8FwAXsZ9WLxkfiqnMvfEekEyvS5LYVf32WQeTi3p52fBsHJepNKDRvbo3c8zThinmrM4R6CekDM6qZsUXZFmXA3?cluster=devnet)
+  - request_roll: [2MNQZRem…](https://explorer.solana.com/tx/2MNQZRemf2qHRbx5VB6mZK8bQUdq6rv6vDAUpFQvsWPVs1Ny8Pod6hX85aPqj6cbwUaVZCS7AQxPZu1Vw3e13vMZ?cluster=devnet)
+  - settle_chip_bets: [fbvBfLuc…](https://explorer.solana.com/tx/fbvBfLucsXMwFybJ3huV8H92QSyHqePSmKKd8ijR2qtEDCiRpfeZzNJFXVyJtHBpQ2nKNWdyD5M66XrvGyATZRr?cluster=devnet)
+  - pay_queue: [LKgsYz1z…](https://explorer.solana.com/tx/LKgsYz1zLX9aeWjW344fyg1FPsRrouukSQVevJsmLSnoaKuwiocwdX5FqCqRF2jbKTLG1oFTGcePDHHE5cBpQBh?cluster=devnet)
+- Not covered here: the ER delegation of the session token and `SessionCap` (still unverified).
+- Side effect: the script withdraws all LP shares each run, so the pool holds only what the round left.
+
 ## 27 Nov 2026, 16:10 IST: Step 18 + #127 + #128
 - Code: `main` at `f9952aa` (program code as of `2525fee`, #128). Built with `anchor build` (anchor-cli 1.0.2, solana-cli 3.1.9). `cargo test -p jhandi_munda`: 94 passed, 0 failed, 1 ignored.
 - `.so` 1,247,672 bytes; program data was 1,187,653, so it was extended by 70,000 bytes first (now 1,257,653).
@@ -33,6 +57,45 @@ Devnet only. Program `4nsQ6ntZgpBhsDJt4bN5nu4bBvyqXtD4ReQdhAdSRhtH`, upgrade aut
   - A winning chip bet (face 4, 2 matches, 2.96 MUSD paid into chips at settle) still has no claim: open_claim refused with `ChipBetSettledToChips` (6044): [5xgC2L5h…](https://explorer.solana.com/tx/5xgC2L5h9Yq4wwSrWpMRqZKLeFAyDpx9W3WaTmt3x6yogHQTNvVHNZVii3pd76yxWLfRaNZyWYgF7jhAY4zWEhy5?cluster=devnet)
   - Round 14, faces [2, 5, 5, 1, 3, 1]: request_roll [5DuBfq6J…](https://explorer.solana.com/tx/5DuBfq6JzUr6npQrQgC3qrfLGigEHQ3JiQhGjjLteUDQQ81iW7HanrV6JMiJ4dWv7h55em5BMyk3RafhwRpLN1Aj?cluster=devnet), settle_chip_bets [5Rqjdspf…](https://explorer.solana.com/tx/5RqjdspfbtW2YbjusKAUju3GBsmEcBMHH1gZSk3H5HBE6q7CkLvFL9Ry5FQT2C9Y5sJx5jZE637vdL6FbHwftCLS?cluster=devnet), settle_bets [55ynF3oz…](https://explorer.solana.com/tx/55ynF3ozbJB8gQSbeLPiSJokYtg2KinSYCVsNgxNu8j9P2jB3rD26y781etU44YqfN7ZJRWZGU78VnUcRjXbDHC6?cluster=devnet), finish_round [4Wu4rYus…](https://explorer.solana.com/tx/4Wu4rYusk2ZFfkMom3b5oApu9ogyYtPLuxoyywKYTF5ACnymvZmdnmUBJgyVXWoc7YvzvQfFTPeeD2a8dC1ca1z1?cluster=devnet).
   - Wallet (MUSD) win, face 1 (2 matches, owed 2.960000): open_claim [5mwcJntb…](https://explorer.solana.com/tx/5mwcJntb3Sm98vyvZpyUVJ856wmog57DD4cpvQwi7mpTjb8d4cJJLa8b4QpV6NXkiQwipwKcAV1FCeZXs1ZizFaR?cluster=devnet) (early_exit_bps 500), then Take now [2fD9emSZ…](https://explorer.solana.com/tx/2fD9emSZFUVfATSQEsjPTMUqKv5anWLBHM4iXiYSXqAudH4A8aGufiyyS7AJfXavcDHx1v4xSjpeXBabKaW1m7TG?cluster=devnet) paid 2.812000 (95%).
-- Not tested: Wait redeem of a loss claim (needs 24h; claims unlock at +24h from settle, ~28 Nov 2026 ~17:00 IST). The loss MUNDA stake credit and the stake account creation therefore are covered by unit tests only so far.
+- (Now tested, see the 28 Nov entry below.) Wait redeem of a loss claim (needed 24h; claims unlock at +24h from settle, ~28 Nov 2026 ~17:00 IST). The loss MUNDA stake credit and the stake account creation therefore are covered by unit tests only so far.
 - State after: loss tally 2.000000 MUSD; pool vault 47.08 MUSD; this wallet holds the 2 loss claims (bets `4Vh99mf8…`, `8dKM68VD…`) to redeem by Wait after 24h.
 - Script note: `scripts/devnet-loss-claims-126.mjs` is a standalone proof script (does not use session keys, so the #130 rerun bug does not affect it).
+
+## 28 Nov 2026, ~17:05 IST: Wait redeem of the two round-13 loss claims (devnet)
+- Script: `node scripts/devnet-redeem-wait-loss.mjs` (reuses helpers from the #126 proof script; admin/test wallet, devnet only).
+- Wallet (MUSD) loss claim, bet `4Vh99mf8…`: redeem_wait [d4ZkEfYC…](https://explorer.solana.com/tx/d4ZkEfYC23xys1LupkFXp8MkZpgX4C8Sv5pntQVBsMR3eAyMnyEmB4ByELc7zJ8yy2xSydV7MCdgeVdQ5gWLwu8?cluster=devnet) paid the full 5.000000 MUNDA into the stake. Stake account created (5.000000 staked), stake vault +5.000000.
+- Chip-bet loss claim, bet `8dKM68VD…`: redeem_wait [2QAxJJQp…](https://explorer.solana.com/tx/2QAxJJQpVAE6K5j9qGHu7Qddb6gSZct1JdAB7T1dsuRzEEmuUa25zB7m6Td1BcnMfM356gffj3gE8LF1AQ9ECnqG?cluster=devnet) paid the full 5.000000 MUNDA, merged into the existing stake (now 10.000000 staked), stake vault +5.000000.
+- The stake start date is the loss date (settle time, ~27 Nov 2026 17:00 IST), not the redeem date.
+- Unstake of 1 MUNDA is refused with `TransfersDisabled` (6064) while transfers_enabled is off: [4rCqpAPp…](https://explorer.solana.com/tx/4rCqpAPpk7wPVdGA3hW3FVWgHBNJG1pXEiQvqvBNxm4kCN5dU52DqJpKNua5oFN16m4fqJcmG1t6qz4ZLHUu5vnZ?cluster=devnet).
+
+
+## Earlier records (20 to 26 Nov 2026): first deploy, MUSD mint, pool, first VRF roll
+Moved here from the README. These are the first devnet transactions; later deploys are listed above.
+
+The program is live on Solana **devnet only** (never mainnet, no real funds).
+
+- **Program id:** `4nsQ6ntZgpBhsDJt4bN5nu4bBvyqXtD4ReQdhAdSRhtH` — [Explorer](https://explorer.solana.com/address/4nsQ6ntZgpBhsDJt4bN5nu4bBvyqXtD4ReQdhAdSRhtH?cluster=devnet)
+- **Deploy transaction:** [Explorer](https://explorer.solana.com/tx/3B8sEnN1QE5s2FbmYGN2DnLKF2g1etuyJDWsUzW89BRfwL7rpRpjFq1TJrnZRjcvAwqStP22pCUqRWfYBX9bVK37?cluster=devnet)
+- **Program upgrade (table, bets, VRF):** [Explorer](https://explorer.solana.com/tx/2Kh1QbuG7JLa5GCtZRzVgtBmsPLwL99Xu1CHYyRwb3W15gLavWS71Szqjb75c6F6hvHcUviPgPJtRLd8mDVxUMh1?cluster=devnet)
+- **Initialize (config + MUSD mint):** [Explorer](https://explorer.solana.com/tx/3gZp61mfMjELBaPBgYrKFzpkarLC2LYuSCgfmGu4ZQBo7QyRScCoa8CC9QiDnEmvtZEXndS3b9hzebc75Zkyjap?cluster=devnet)
+- **Initialize pool (empty vault + share mint):** [Explorer](https://explorer.solana.com/tx/MeDrvQqcq1HuAPcYg8mnS4nw9rLBGpbAXKkbgbrsy2hSByF58qJQN3kE4xtkw2YtbZ3CTqEvijo2ovCqgvFZ2KD?cluster=devnet)
+- **Faucet (100 MUSD to the dev wallet):** [Explorer](https://explorer.solana.com/tx/5ezoTc7Jk3d5oxid2eqz7cpYQE1fjNfg8AMoCLY6SA12eM4CfH4shJU71z9jYzVJ3Paj48CBLyNChdLxTJtFhZi5?cluster=devnet)
+- **MUSD mint:** `9ixsxMHJHJJUSNCzQrpP511143s9xksBmYxFAomwjr56` — [Explorer](https://explorer.solana.com/address/9ixsxMHJHJJUSNCzQrpP511143s9xksBmYxFAomwjr56?cluster=devnet)
+- **Dev wallet:** `5qPRTWcUZw1XYGnXqUCCF65TGBgMjk9BfMyz2VBHacm7`
+- **Dev wallet MUSD token account (99 MUSD after the $1 Step 5.3 bet):** `5mwQw4GBc9KA77vH3hFkSSgjJWSF2zCUDmoXaLyFXUsu` — [Explorer](https://explorer.solana.com/address/5mwQw4GBc9KA77vH3hFkSSgjJWSF2zCUDmoXaLyFXUsu?cluster=devnet)
+- **Round account:** `87yKp1eX7exH7gABS2zmTNizHrTUotuX5fAdTU7oK2Bb` — [Explorer](https://explorer.solana.com/address/87yKp1eX7exH7gABS2zmTNizHrTUotuX5fAdTU7oK2Bb?cluster=devnet)
+- **VRF request:** [Explorer](https://explorer.solana.com/tx/5ucritoaKGe1XN2UdeV7dXc6vdUfp3GK7mVqjGMYXR9iBGcG4Fwh3k91FoiRx3APoo5PWhkrHVgxdUDU8iRrP8ya?cluster=devnet)
+- **VRF callback (faces 4, 5, 3, 5, 2, 4):** [Explorer](https://explorer.solana.com/tx/463n6bMyvDsjmbaYPqvoHqaGQ4QcYN2tvmcKyHazoFVGx2evp7gshTS1ti9oqwNZMXFf6oJomE62E4kAa9ditewH?cluster=devnet)
+
+Without a browser, the same initialize and faucet calls are:
+
+```bash
+node scripts/devnet-musd.mjs init keys/dev-wallet.json
+node scripts/devnet-musd.mjs faucet keys/dev-wallet.json
+node scripts/devnet-vrf-roll.mjs keys/dev-wallet.json
+```
+
+`devnet-vrf-roll.mjs` opens a round with a $1 bet, waits for the 90-second window on the on-chain Clock, requests the MagicBlock VRF roll, and prints Explorer links for the request and the callback. The current devnet round is already Rolled (faces 4, 5, 3, 5, 2, 4), so running it again reprints that proof. A new roll needs the Step 6 settle instruction first.
+
+
+Devnet and local only. Keypairs go in `keys/` or `~/.config/solana` and are never committed.

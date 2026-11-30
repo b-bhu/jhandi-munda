@@ -20,6 +20,7 @@ import {
   Transaction,
   TransactionInstruction,
 } from "@solana/web3.js";
+import { injected, NO_PHANTOM_MESSAGE } from "@/lib/wallet";
 
 /** Program id — matches `declare_id!` in programs/jhandi_munda/src/lib.rs. */
 const PROGRAM_ID = new PublicKey("4nsQ6ntZgpBhsDJt4bN5nu4bBvyqXtD4ReQdhAdSRhtH");
@@ -56,31 +57,17 @@ function musdAta(wallet: PublicKey): PublicKey {
 const MUSD_FAUCET_DATA = Buffer.from([0x2e, 0xc9, 0x3b, 0x58, 0xbd, 0x65, 0x51, 0x03]);
 
 /** Documented faucet amount: 100 MUSD per call, 6 decimals like USDC (D33). */
-const FAUCET_BASE_UNITS = 100_000_000;
-const FAUCET_TEXT = "100 MUSD";
 
 /** Devnet only. The script at scripts/devnet-musd.mjs refuses mainnet URLs. */
 const CONNECTION = new Connection("https://api.devnet.solana.com", "confirmed");
 const explorer = (path: string) => `https://explorer.solana.com/${path}?cluster=devnet`;
 
-/** Minimal wallet surface used here: connect + sign-and-send one transaction. */
-type BrowserWallet = {
-  connect: () => Promise<{ publicKey: PublicKey }>;
-  signAndSendTransaction: (transaction: Transaction) => Promise<{ signature: string }>;
-};
-
-declare global {
-  interface Window {
-    phantom?: { solana?: BrowserWallet };
-    solana?: BrowserWallet;
-  }
-}
-
-function findWallet(): BrowserWallet | undefined {
-  if (typeof window === "undefined") return undefined;
-  const wallet = window.phantom?.solana ?? window.solana;
-  if (!wallet?.connect || !wallet?.signAndSendTransaction) return undefined;
-  return wallet;
+/** Phantom-only: reuse the shared helper so a generic window.solana hijack cannot sign. */
+function findWallet() {
+  const wallet = injected();
+  const signAndSendTransaction = wallet?.signAndSendTransaction;
+  if (!wallet || !signAndSendTransaction) return undefined;
+  return { connect: wallet.connect.bind(wallet), signAndSendTransaction };
 }
 
 /** Reads the wallet's MUSD balance across its token accounts, in base units. */
@@ -115,9 +102,10 @@ export default function GetMusdPage() {
     try {
       const browserWallet = findWallet();
       if (!browserWallet) {
-        throw new Error("No devnet wallet found. Install Phantom, switch it to Solana devnet, then try again.");
+        throw new Error(NO_PHANTOM_MESSAGE);
       }
-      const { publicKey } = await browserWallet.connect();
+      const { publicKey: rawKey } = await browserWallet.connect();
+      const publicKey = new PublicKey(rawKey.toString());
       setWallet(publicKey.toBase58());
 
       const instruction = new TransactionInstruction({
@@ -141,15 +129,15 @@ export default function GetMusdPage() {
       );
       setTxSig(signature);
 
-      setStatus("Confirming on devnet…");
+      setStatus("Confirming…");
       const confirmed = await CONNECTION.confirmTransaction(signature, "confirmed");
       if (confirmed.value.err) {
-        throw new Error(`Faucet call failed onchain: ${JSON.stringify(confirmed.value.err)}`);
+        throw new Error("Couldn't add the chips. Please try again.");
       }
 
       const after = await readMusdBalance(publicKey);
       setBalanceBase(after);
-      setStatus(`Balance is now ${formatMusd(after)} MUSD (+${FAUCET_TEXT} per click).`);
+      setStatus(`You now have ${formatMusd(after)} MUSD. Each click adds 100.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -159,17 +147,13 @@ export default function GetMusdPage() {
 
   return (
     <div className="center">
-      <h1>Get MUSD</h1>
+      <h1>Get free test chips</h1>
       <p>
-        Devnet test chips for the Jhandi Munda Casino. MUSD is our $1 test
-        dollar (D21, D26) with no real value, minted on devnet only.
+        Grab 100 MUSD to play with. They&apos;re test-only and have no real value.
       </p>
-      <p>
-        The faucet mints {FAUCET_TEXT} ({FAUCET_BASE_UNITS.toString()} base units,
-        6 decimals) to your wallet per click.
-      </p>
-      <p>
-        Mint: <code>{MUSD_MINT.toBase58()}</code> —{" "}
+      <p className="dim small">
+        Details: mint <code>{MUSD_MINT.toBase58()}</code>
+        {" — "}
         <a href={explorer(`address/${MUSD_MINT.toBase58()}`)}>open on Solana Explorer</a>
       </p>
       <Link href="/" className="backlink">← Back to the casino</Link>
@@ -183,10 +167,10 @@ export default function GetMusdPage() {
           Wallet: <code>{wallet}</code>
         </p>
       )}
-      {balanceBase !== null && <p>MUSD balance: {formatMusd(balanceBase)} MUSD</p>}
+      {balanceBase !== null && <p>Your balance: {formatMusd(balanceBase)} MUSD</p>}
       {txSig !== null && (
         <p>
-          Faucet transaction:{" "}
+          Transaction:{" "}
           <a href={explorer(`tx/${txSig}`)}>{txSig}</a>
         </p>
       )}
